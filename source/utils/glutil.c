@@ -25,6 +25,10 @@
 #include <string.h>
 #include <psp2/kernel/sysmem.h>
 #include <psp2/io/stat.h>
+#include <psp2/kernel/processmgr.h>
+#include "utils/font8x8.h"
+#include "utils/settings.h"
+#include "vita_menu.h"
 
 // Helpers for our handling of shaders
 GLboolean skip_next_compile = GL_FALSE;
@@ -60,11 +64,64 @@ void gl_init() {
     vglInitWithCustomThreshold(0, 960, 544, 6 * 1024 * 1024, 32 * 1024 * 1024, 0, CDLG_RESERVE, SCE_GXM_MULTISAMPLE_NONE);
 #else
     vglUseTripleBuffering(GL_FALSE);
-    vglInitWithCustomThreshold(0, 960, 544, 6 * 1024 * 1024, 32 * 1024 * 1024, 0, CDLG_RESERVE, SCE_GXM_MULTISAMPLE_4X);
+    SceGxmMultisampleMode msaa = vita_menu_msaa_mode();
+    vglInitWithCustomThreshold(0, 960, 544, 6 * 1024 * 1024, 32 * 1024 * 1024, 0, CDLG_RESERVE, msaa);
 #endif
 }
 
+// FPS digits drawn with scissored glClear only: no shader/texture/blend/buffer state touched, so
+// cocos2d-x's GL state cache stays valid. Only scissor + clear color change, and are restored.
+static void fps_draw(int fps) {
+    char s[8];
+    int n = snprintf(s, sizeof(s), "%d", fps);
+    const int S = 3, X = 8, Y = 8; // 3x font8x8 = 24 px tall, top-left
+    GLboolean had_scissor = glIsEnabled(GL_SCISSOR_TEST);
+    GLint box[4];
+    GLfloat cc[4];
+    glGetIntegerv(GL_SCISSOR_BOX, box);
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, cc);
+    glEnable(GL_SCISSOR_TEST);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glScissor(X - 4, 544 - (Y + 8 * S + 4), n * 8 * S + 8, 8 * S + 8); // GL y goes up
+    glClear(GL_COLOR_BUFFER_BIT);
+    glClearColor(0.25f, 1.0f, 0.25f, 1.0f);
+    for (int k = 0; k < n; k++)
+        for (int r = 0; r < 8; r++) {
+            uint8_t bits = font8x8[(unsigned char) s[k] * 8 + r];
+            for (int c = 0; c < 8;) { // one clear per horizontal run of lit pixels
+                if (!(bits & (0x80 >> c))) { c++; continue; }
+                int c0 = c;
+                while (c < 8 && (bits & (0x80 >> c))) c++;
+                glScissor(X + (k * 8 + c0) * S, 544 - (Y + (r + 1) * S), (c - c0) * S, S);
+                glClear(GL_COLOR_BUFFER_BIT);
+            }
+        }
+    glClearColor(cc[0], cc[1], cc[2], cc[3]);
+    glScissor(box[0], box[1], box[2], box[3]);
+    if (!had_scissor) glDisable(GL_SCISSOR_TEST);
+}
+
 void gl_swap() {
+    static uint64_t t0, last;
+    static int frames, shown;
+    uint64_t now = sceKernelGetProcessTimeWide();
+    frames++;
+    if (!t0)
+        t0 = now;
+    else if (now - t0 >= 1000000) {
+        shown = (int) (frames * 1000000ULL / (now - t0));
+        frames = 0, t0 = now;
+    }
+    if (setting_showFps)
+        fps_draw(shown);
+    if (setting_fpsCap) {
+        uint64_t frame_us = 1000000 / setting_fpsCap;
+        if (last && now - last < frame_us)
+            sceKernelDelayThread(frame_us - (now - last));
+        last = sceKernelGetProcessTimeWide();
+    }
+    vita_menu_render();
+    vita_menu_mark_stable();
     vglSwapBuffers(GL_FALSE);
 }
 

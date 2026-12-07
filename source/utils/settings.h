@@ -22,6 +22,8 @@ extern "C" {
 extern int  setting_sampleSetting;
 extern bool setting_sampleSetting2;
 extern int  setting_analogDeadzone;
+extern int  setting_showFps;   // FPS counter top-left (gl_swap)
+extern int  setting_fpsCap;    // 0 = game rate, 30 = max 30 FPS
 
 void settings_load();
 void settings_save();

@@ -125,7 +125,6 @@ add_executable(${CMAKE_PROJECT_NAME}
                source/vitagl_no_splash.c
                source/input.c
                source/overlay.c
-               source/vita_menu.c
                source/reimpl/bits/_ctype.c
                source/reimpl/egl.c
                source/reimpl/errno.c
@@ -151,6 +150,9 @@ add_executable(${CMAKE_PROJECT_NAME}
 
 add_subdirectory(lib/libc_bridge)
 add_dependencies(${CMAKE_PROJECT_NAME} SceLibcBridge)
+
+# Standardized SELECT+START extras menu (CONTROLES / GRAFICOS / RENDIMIENTO / SISTEMA)
+add_subdirectory("/Volumes/TOSHIBA EXT/PSVITA Develop/menu-extras-vita" vita_extras_menu)
 
 target_include_directories(${CMAKE_PROJECT_NAME} SYSTEM
                            PUBLIC ${CMAKE_SOURCE_DIR}/lib
@@ -196,6 +198,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
                       SceNet_stub
                       SceNetCtl_stub
                       SceNpTrophy_stub
+                      vita_extras_menu
                       )
 
 vita_create_self(eboot.bin ${CMAKE_PROJECT_NAME} UNSAFE NOASLR)
@@ -205,10 +208,27 @@ vita_create_vpk(${VITA_VPKNAME}.vpk ${VITA_TITLEID} eboot.bin
                 FILE ${CMAKE_SOURCE_DIR}/extras/cpuinfo cpuinfo
                 ${CMAKE_SOURCE_DIR}/extras/meminfo meminfo
                 ${CMAKE_SOURCE_DIR}/extras/livearea/icon0.png sce_sys/icon0.png
-                ${CMAKE_SOURCE_DIR}/extras/livearea/pic0.png sce_sys/pic0.png
                 ${CMAKE_SOURCE_DIR}/extras/livearea/startup.png sce_sys/livearea/contents/startup.png
                 ${CMAKE_SOURCE_DIR}/extras/livearea/bg0.png sce_sys/livearea/contents/bg0.png
                 ${CMAKE_SOURCE_DIR}/extras/livearea/template.xml sce_sys/livearea/contents/template.xml
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/001.png sce_sys/manual/001.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/002.png sce_sys/manual/002.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/003.png sce_sys/manual/003.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/001.png sce_sys/manual/01/001.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/002.png sce_sys/manual/01/002.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/003.png sce_sys/manual/01/003.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/001.png sce_sys/manual/18/001.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/002.png sce_sys/manual/18/002.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/en/003.png sce_sys/manual/18/003.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/es/001.png sce_sys/manual/03/001.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/es/002.png sce_sys/manual/03/002.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/es/003.png sce_sys/manual/03/003.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/pt/001.png sce_sys/manual/07/001.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/pt/002.png sce_sys/manual/07/002.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/pt/003.png sce_sys/manual/07/003.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/pt/001.png sce_sys/manual/17/001.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/pt/002.png sce_sys/manual/17/002.png
+                ${CMAKE_SOURCE_DIR}/extras/manual/pt/003.png sce_sys/manual/17/003.png
                 ${CMAKE_SOURCE_DIR}/extras/fonts/DejaVuSans.ttf DejaVuSans.ttf
                 ${CMAKE_SOURCE_DIR}/extras/fonts/NotoSerifSC-Subset.otf NotoSerifSC-Subset.otf
                 ${CMAKE_SOURCE_DIR}/extras/trophy/POPC00001_00/TROPHY.TRP sce_sys/trophy/POPC00001_00/TROPHY.TRP

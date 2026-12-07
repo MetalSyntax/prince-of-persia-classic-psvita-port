@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Title%20ID-POPC00001-ff69b4.svg?style=flat-square" alt="Title ID" />
   <img src="https://img.shields.io/badge/Engine-Cocos2d--x-brightgreen.svg?style=flat-square" alt="Engine" />
   <img src="https://img.shields.io/badge/Renderer-vitaGL-orange.svg?style=flat-square" alt="Renderer" />
-  <img src="https://img.shields.io/badge/Status-Playable%20%28beta%29-yellowgreen.svg?style=flat-square" alt="Status: Playable (beta)" />
+  <img src="https://img.shields.io/badge/Status-Playable-success.svg?style=flat-square" alt="Status: Playable" />
 </p>
 
 <p align="center">
@@ -58,7 +58,7 @@ step 5 of [Installation](#-installation)). None of that copyrighted content is t
 
 ## 🎮 Status & Playability
 
-**Status: Playable (beta) (v01.55)**
+**Status: Playable (v01.60)**
 
 The port is early and actively developed. Touch, walking, jumping and crouching were confirmed on real hardware from the first
 baseline (v01.00). Later builds record further console confirmations, such as cutscene audio and FPS (v01.19), Simplified Chinese
@@ -102,7 +102,7 @@ Per-release notes are in `Docs/RELEASE_v01.*.md`. Technical details of each fix 
 | Physical buttons | 🟡 | Physical mapping with the game's own gamepad path (v01.28). D-Pad running is an open item. |
 | Analog sticks / camera | 🟡 | Analog stick calibrated (v01.17). Deadzone is adjustable in the remapping overlay. |
 | Touch screen | ✅ | On-screen controls and menu navigation. |
-| Button remapping / port menu | 🟡 | START + SELECT overlay: remap, deadzone, HUD toggle. The FPS counter and limit are not yet tested on console. |
+| Button remapping / port menu | ✅ | Unified `START + SELECT` extras menu (`vita_extras_menu`): remap, deadzone, rear touch, HUD toggle, MSAA, shaders, FPS counter/limit, `scePower`, GitHub check/report. *Verified on console.* |
 | Save data | 🧪 | Saves in `save/`. Keeping saves across installs is by design (same Title ID); not separately verified. |
 | Native trophies | ✅ | 18 trophies. Install and notification confirmed on console (v01.55). |
 | Languages | ✅ | Simplified Chinese confirmed on console (v01.50). Other localizations load from `Data_960_576/Localization`. |
@@ -358,7 +358,7 @@ This project is **free** and will stay free. If you enjoy it, a tip from **$1** 
 
 ## 👥 Credits
 
-Port / wrapper development: **MetalSyntax**
+Port / wrapper development: **[MetalSyntax](https://github.com/MetalSyntax)**
 
 This project is built on top of [**soloader-boilerplate**](https://github.com/v-atamanenko/soloader-boilerplate) by v-atamanenko, itself
 based on TheFloW's Android SO Loader approach for the PS Vita. Please keep this credit if you fork or redistribute this wrapper.

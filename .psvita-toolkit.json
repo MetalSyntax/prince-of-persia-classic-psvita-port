@@ -13,5 +13,6 @@
   "vita_cg_dir": "ux0:/data/popclassic/cg",
   "vita_glsl_dir": "ux0:/data/popclassic/glsl",
   "vita_game_data_dir": "/ux0:/data/popclassic",
-  "main_so": "libgame_logic.so"
+  "main_so": "libgame_logic.so",
+  "platform": "android"
 }

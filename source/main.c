@@ -31,6 +31,50 @@ extern so_module denshion_mod;
 extern so_module cocos2d_mod;
 extern so_module game_mod;
 
+static int controlsVisible = 0;
+
+static void pop_sync_from_cfg(const vita_menu_config_t *cfg, void *ctx) {
+    (void)ctx;
+    if (!cfg) return;
+    for (int i = 0; i < ACT_TOGGLE_HUD; i++) {
+        if (cfg->bindings[i])
+            input_action_bind(i, cfg->bindings[i], 0);
+    }
+    controlsVisible = cfg->vbuttons_visible ? 1 : 0;
+    controls_set_visible(controlsVisible);
+    setting_analogDeadzone = (cfg->stick_deadzone * 128) / 100;
+    setting_fpsCap = (cfg->fps_limit == 1) ? 30 : (cfg->fps_limit == 2) ? 60 : 0;
+    setting_showFps = 0; // handled by vita_menu_render()
+}
+
+static void pop_menu_init(void) {
+    static vita_menu_action_t actions[ACT_TOGGLE_HUD];
+    for (int i = 0; i < ACT_TOGGLE_HUD; i++) {
+        actions[i].label = input_action_label(i);
+        actions[i].default_mask = input_action_buttons(i);
+        actions[i].user_id = i;
+    }
+    vita_menu_desc_t desc = {
+        .game_title = "PRINCE OF PERSIA CLASSIC",
+        .data_slug = "popclassic",
+        .app_version = "01.00",
+        .github_repo = "MetalSyntax/prince-of-persia-classic-psvita-port",
+        .base_w = 960,
+        .base_h = 544,
+        .capabilities = VITA_CAP_VBUTTONS | VITA_CAP_STICK_DPAD | VITA_CAP_DEADZONE |
+                        VITA_CAP_REAR_TOUCH | VITA_CAP_MSAA | VITA_CAP_SHADER |
+                        VITA_CAP_FPS_LIMIT | VITA_CAP_FPS_COUNTER |
+                        VITA_CAP_POWER_PROFILE | VITA_CAP_GITHUB_UPDATE |
+                        VITA_CAP_GITHUB_ISSUE,
+        .actions = actions,
+        .num_actions = ACT_TOGGLE_HUD,
+        .on_apply = pop_sync_from_cfg,
+        .user_ctx = NULL,
+    };
+    vita_menu_init(&desc);
+    pop_sync_from_cfg(vita_menu_get_config(), NULL);
+}
+
 int main() {
     soloader_init_all();
     l_success("soloader_init_all() done -- entering game bring-up sequence.");
@@ -114,13 +158,14 @@ int main() {
     if (SetControlInVisible) SetControlInVisible(jniEnv, NULL);
     controls_set_visible(0);
 
+    settings_load();
+    input_init();
+    pop_menu_init();
+
     gl_init();
     l_success("gl_init() done.");
 
     trophies_init();
-    
-    settings_load();
-    input_init();
 
     if (nativeInit) {
         nativeInit(jniEnv, NULL, 960, 544);
@@ -137,7 +182,7 @@ int main() {
     int last_logged_report_num = -1;
     uint32_t last_logged_pad_buttons = 0;
     // main() calls SetControlInVisible() above, so the on-screen controls start hidden.
-    int controlsVisible = 0;
+    controlsVisible = 0;
     //! @see docs/comments/main.c.md#native-xperia-play-control-path
     // Per-direction hold tracking for the walk -> run promotion. Index 0 = Left, 1 = Right.
     const uint64_t RUN_PROMOTE_US = 250000; // matches CCDelayTime(0.25f) in ControlsLayer::tick
@@ -205,13 +250,27 @@ int main() {
             start_tap = 0;
         }
 
+        static uint32_t menu_prev = 0;
+
         if (vita_menu_active()) {
             if (!(current_pad & SCE_CTRL_START))
                 start_combo = 0;
-            vita_menu_update(current_pad, pressed);
-            vita_menu_render();
-            if (!vita_menu_active() && (current_pad & SCE_CTRL_START))
-                start_combo = 1;
+            uint32_t held = vita_menu_read_pad(&pad);
+            uint32_t press = held & ~menu_prev;
+            menu_prev = held;
+            vita_menu_update(held, press, &touch);
+            gl_swap();
+            if (!vita_menu_active()) {
+                menu_prev = 0;
+                input_controls_save();
+                settings_save();
+                if (SetControlVisible && SetControlInVisible) {
+                    if (controlsVisible) SetControlVisible(jniEnv, NULL);
+                    else                 SetControlInVisible(jniEnv, NULL);
+                }
+                if (current_pad & SCE_CTRL_START)
+                    start_combo = 1;
+            }
             oldpad = current_pad;
             continue;
         }
@@ -220,6 +279,7 @@ int main() {
         if (((current_pad & SCE_CTRL_START) && (pressed & SCE_CTRL_SELECT)) ||
             ((current_pad & SCE_CTRL_SELECT) && (pressed & SCE_CTRL_START))) {
             start_combo = 1;
+            menu_prev = vita_menu_read_pad(&pad);
             vita_menu_open();
             oldpad = current_pad;
             continue;
